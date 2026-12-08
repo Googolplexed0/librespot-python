@@ -219,6 +219,7 @@ class OAuth:
         )
         logging.info("OAuth: Waiting for callback on %s", url.hostname + ":" + str(url.port))
         self.__start_server()
+        return self
 
     def flow(self):
         logging.info("OAuth: Visit in your browser and log in: %s ", self.get_auth_url())
