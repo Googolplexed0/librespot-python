@@ -131,26 +131,33 @@ class OAuth:
         return bool(self.__token)
 
     def token(self):
-        if not self.__token:
-            raise RuntimeError("You need to request a token bore!")
+        if not self.has_token():
+            raise RuntimeError("You need to request a token before!")
 
         self.refresh_token()
 
         return self.__token
 
-    def save_creds(self, cred_path: str):
-        with open(cred_path, 'w',) as f:
-            json.dump({
-                "client_id": self.__client_id,
-                "access_token": self.__token,
-                "expires_at": self.__token_expires_at.timestamp(),
-                "refresh_token": self.__refresh_token,
-                "type": self.OAUTH_PKCE_TOKEN
-            }, f)
+    def credentials(self):
+        if not self.has_token():
+            raise RuntimeError("You need to request a token before!")
+        return {
+            "client_id": self.__client_id,
+            "access_token": self.__token,
+            "expires_at": self.__token_expires_at.timestamp(),
+            "refresh_token": self.__refresh_token,
+            "type": self.OAUTH_PKCE_TOKEN
+        }
 
-    def get_credentials(self):
-        if not self.__token:
-            raise RuntimeError("You need to request a token bore!")
+    def save_credentials(self, cred_path: str):
+        if not self.has_token():
+            raise RuntimeError("You need to request a token before!")
+        with open(cred_path, 'w',) as f:
+            json.dump(self.credentials(), f)
+
+    def get_login_credentials(self):
+        if not self.has_token():
+            raise RuntimeError("You need to request a token before!")
         return Authentication.LoginCredentials(
             typ=Authentication.AuthenticationType.AUTHENTICATION_SPOTIFY_TOKEN,
             auth_data=self.__token.encode("utf-8")
@@ -217,7 +224,7 @@ class OAuth:
         logging.info("OAuth: Visit in your browser and log in: %s ", self.get_auth_url())
         self.run_callback_server()
         self.request_token()
-        return self.get_credentials()
+        return self.get_login_credentials()
 
     def close(self):
         if self.__server:
